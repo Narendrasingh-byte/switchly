@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.UUID;
-
 @RestController
 @RequestMapping("/api/v1")
 public class FlagController {
@@ -31,16 +30,8 @@ public class FlagController {
 
     @PostMapping("/projects/{projectId}/flags")
     @ResponseStatus(HttpStatus.CREATED)
-    public Flag create(
-            @PathVariable UUID projectId,
-            @Valid @RequestBody CreateFlagRequest request
-    ) {
-        return flagService.create(
-                projectId,
-                request.key(),
-                request.name(),
-                request.description()
-        );
+    public Flag create(@PathVariable UUID projectId, @Valid @RequestBody CreateFlagRequest request) {
+        return flagService.create(projectId, request.key(), request.name());
     }
 
     @GetMapping("/projects/{projectId}/flags")
@@ -54,16 +45,7 @@ public class FlagController {
     }
 
     @PutMapping("/flags/{flagId}/state")
-    public Flag setState(
-            @PathVariable UUID flagId,
-            @Valid @RequestBody UpdateFlagStateRequest request
-    ) {
+    public Flag setState(@PathVariable UUID flagId, @Valid @RequestBody UpdateFlagStateRequest request) {
         return flagService.setEnabled(flagId, request.enabled());
-    }
-
-    @DeleteMapping("/flags/{flagId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable UUID flagId) {
-        flagService.delete(flagId);
     }
 }

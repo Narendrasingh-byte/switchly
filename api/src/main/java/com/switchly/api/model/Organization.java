@@ -1,11 +1,25 @@
 package com.switchly.api.model;
 
-import java.util.UUID;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 
+import java.util.UUID;
+@Entity
+@Table(name = "organization")
 public class Organization {
 
-    private final UUID id;
-    private final String name;
+    @Id
+    @Column(name = "id")
+    private UUID id;
+
+    @Column(name = "name")
+    private String name;
+
+    public Organization(){
+
+    }
 
     public Organization(UUID id, String name) {
         this.id = id;
