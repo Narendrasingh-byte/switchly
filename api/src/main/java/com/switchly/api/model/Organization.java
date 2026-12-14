@@ -1,3 +1,4 @@
+
 package com.switchly.api.model;
 
 import jakarta.persistence.Column;
@@ -6,6 +7,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 import java.util.UUID;
+
 @Entity
 @Table(name = "organization")
 public class Organization {
@@ -17,7 +19,7 @@ public class Organization {
     @Column(name = "name")
     private String name;
 
-    public Organization(){
+    public Organization() {
 
     }
 
@@ -26,6 +28,11 @@ public class Organization {
         this.name = name;
     }
 
-    public UUID getId() { return id; }
-    public String getName() { return name; }
+    public UUID getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
 }

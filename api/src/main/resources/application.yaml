@@ -1,6 +1,6 @@
 spring:
   application:
-    name: switchly-app
+    name: api
   datasource:
     url: jdbc:postgresql://localhost:15432/switchly
     username: switchly

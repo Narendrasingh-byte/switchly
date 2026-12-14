@@ -1,3 +1,4 @@
+
 package com.switchly.api.service;
 
 import com.switchly.api.dto.FlagResponse;
@@ -10,7 +11,6 @@ import com.switchly.api.model.Project;
 import com.switchly.api.repository.FlagEnvironmentStateRepository;
 import com.switchly.api.repository.FlagRepository;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,30 +31,20 @@ public class FlagService {
         this.flagEnvironmentStateRepository = flagEnvironmentStateRepository;
     }
 
-    @Transactional
     public FlagResponse create(UUID projectId, String key, String name) {
-        Project project = projectService.getById(projectId);
+        Project project = projectService.getById(projectId);  // 404 if it doesn't exist
 
         if (flagRepository.existsByProjectIdAndKey(projectId, key)) {
             throw new ConflictException("A flag with key '" + key + "' already exists in this project");
         }
 
-        Flag flag = flagRepository.save(new Flag(
-                UUID.randomUUID(),
-                project.getOrganizationId(),
-                project.getId(),
-                key,
-                name));
+        Flag flag = flagRepository.save(new Flag(UUID.randomUUID(), project.getOrganizationId(), project.getId(), key, name));
 
+        // One switch per environment, all OFF. A new flag is never accidentally live.
         for (Environment environment : projectService.getEnvironments(projectId)) {
             flagEnvironmentStateRepository.save(new FlagEnvironmentState(
-                    UUID.randomUUID(),
-                    flag.getOrganizationId(),
-                    flag.getId(),
-                    environment.getId(),
-                    false));
+                    UUID.randomUUID(), flag.getOrganizationId(), flag.getId(), environment.getId(), false));
         }
-
         return toResponse(flag);
     }
 
@@ -63,28 +53,21 @@ public class FlagService {
     }
 
     public List<FlagResponse> getAllForProject(UUID projectId) {
-        projectService.getById(projectId);
-
+        projectService.getById(projectId);  // 404 if it doesn't exist
         List<FlagResponse> responses = new ArrayList<>();
-
         for (Flag flag : flagRepository.findByProjectId(projectId)) {
             responses.add(toResponse(flag));
         }
-
         return responses;
     }
 
     public FlagResponse setEnabled(UUID flagId, UUID environmentId, boolean enabled) {
-        Flag flag = findFlag(flagId);
-
-        FlagEnvironmentState state = flagEnvironmentStateRepository
-                .findByFlagIdAndEnvironmentId(flagId, environmentId)
-                .orElseThrow(() -> new NotFoundException(
-                        "Environment " + environmentId + " not found for flag " + flagId));
+        Flag flag = findFlag(flagId);  // 404 if the flag doesn't exist
+        FlagEnvironmentState state = flagEnvironmentStateRepository.findByFlagIdAndEnvironmentId(flagId, environmentId)
+                .orElseThrow(() -> new NotFoundException("Environment " + environmentId + " not found for flag " + flagId));
 
         state.setEnabled(enabled);
         flagEnvironmentStateRepository.save(state);
-
         return toResponse(flag);
     }
 
@@ -93,28 +76,18 @@ public class FlagService {
                 .orElseThrow(() -> new NotFoundException("Flag " + id + " not found"));
     }
 
+    // Builds what the API returns: the flag, plus its switch in every environment (dev, staging, prod).
     private FlagResponse toResponse(Flag flag) {
-        List<FlagEnvironmentState> states =
-                flagEnvironmentStateRepository.findByFlagId(flag.getId());
-
+        List<FlagEnvironmentState> states = flagEnvironmentStateRepository.findByFlagId(flag.getId());
         List<FlagResponse.EnvironmentState> environments = new ArrayList<>();
 
         for (Environment environment : projectService.getEnvironments(flag.getProjectId())) {
             for (FlagEnvironmentState state : states) {
                 if (state.getEnvironmentId().equals(environment.getId())) {
-                    environments.add(new FlagResponse.EnvironmentState(
-                            environment.getId(),
-                            environment.getKey(),
-                            state.isEnabled()));
+                    environments.add(new FlagResponse.EnvironmentState(environment.getId(), environment.getKey(), state.isEnabled()));
                 }
             }
         }
-
-        return new FlagResponse(
-                flag.getId(),
-                flag.getProjectId(),
-                flag.getKey(),
-                flag.getName(),
-                environments);
+        return new FlagResponse(flag.getId(), flag.getProjectId(), flag.getKey(), flag.getName(), environments);
     }
 }
